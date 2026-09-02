@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from owt.metrics import summarize_values
+from ctqim.metrics import summarize_values
 
 
 class SummarizeValuesTests(unittest.TestCase):

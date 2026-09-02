@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from owt.experiments.terminal_robustness_learned import (
+from ctqim.experiments.terminal_robustness_learned import (
     _global_thresholds,
     _latent_descriptor,
     _radial_power_features,

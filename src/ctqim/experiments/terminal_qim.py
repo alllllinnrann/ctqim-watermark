@@ -26,15 +26,15 @@ from typing import Any, Iterable, Sequence
 import numpy as np
 import torch
 
-from owt.data.records import append_jsonl, save_images
-from owt.injection.gaussian_transport import (
+from ctqim.data.records import append_jsonl, save_images
+from ctqim.injection.gaussian_transport import (
     low_frequency_dct_labels,
     make_low_frequency_dct_carriers,
     project_latents,
 )
-from owt.injection.qim import qim_soft_scores, qim_transport, source_qim_symbols
-from owt.metrics import psnr, summarize_channel, summarize_values
-from owt.models.sd15 import SD15Runtime, make_initial_latents, make_prompts
+from ctqim.injection.qim import qim_soft_scores, qim_transport, source_qim_symbols
+from ctqim.metrics import psnr, summarize_channel, summarize_values
+from ctqim.models.sd15 import SD15Runtime, make_initial_latents, make_prompts
 
 from .config import load_yaml, require
 
@@ -315,7 +315,7 @@ def _evaluate_qim_split(
 
 def _write_summary_markdown(summary: dict[str, Any], path: Path) -> None:
     lines = [
-        "# OWT SD1.5 terminal pre-VAE QIM diagnostic",
+        "# C-TQIM SD1.5 terminal pre-VAE QIM diagnostic",
         "",
         "Direct path: terminal diffusion latent -> QIM -> VAE decode -> RGB/PIL -> one VAE encode -> scalar affine correction -> QIM decision.",
         "",

@@ -6,8 +6,8 @@ import unittest
 
 import torch
 
-from owt.injection.gaussian_transport import make_random_orthonormal_carriers, project_latents
-from owt.injection.qim import qim_decode_symbols, qim_soft_scores, qim_transport, source_qim_symbols
+from ctqim.injection.gaussian_transport import make_random_orthonormal_carriers, project_latents
+from ctqim.injection.qim import qim_decode_symbols, qim_soft_scores, qim_transport, source_qim_symbols
 
 
 class QIMTests(unittest.TestCase):

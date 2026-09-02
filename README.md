@@ -1,14 +1,10 @@
 # C-TQIM
 
-C-TQIM (Cost-aware Terminal Quantization Index Modulation) writes a keyed QIM
-pilot into the terminal latent of a diffusion model, immediately before VAE
-decoding. Detection uses one VAE encode, analytic carrier projection, and a
-clean-calibrated threshold; diffusion inversion is not required.
+C-TQIM (Cost-aware Terminal Quantization Index Modulation) embeds a keyed QIM
+pilot into the terminal latent of a diffusion model before VAE decoding.
 
-This private repository contains the implementation, fixed experiment
-configurations, launch helpers, and tests. Model weights, datasets, baseline
-repositories, generated images, caches, and experiment outputs are not
-included.
+Detection only requires one VAE encode followed by analytic carrier projection.
+No diffusion inversion is needed.
 
 ## Setup
 
@@ -21,89 +17,101 @@ source .venv/bin/activate            # Linux/macOS
 # .venv\Scripts\Activate.ps1         # Windows PowerShell
 
 python -m pip install --upgrade pip
-# Install a CUDA-compatible PyTorch build for the target machine first.
+
+# Install the appropriate PyTorch build for your CUDA environment first.
 pip install torch torchvision
+
 pip install -r requirements.txt
 pip install -e .
 ```
 
-Optional image-quality evaluation dependencies:
+For image-quality evaluation:
 
 ```bash
 pip install -r requirements-quality.txt
 ```
 
-The experiments expect a local Diffusers-format Stable Diffusion 3.5 Medium
-directory. Change `model.path` in the selected YAML file to that directory.
-Configurations that compare against other watermark baselines also require
-their external run directory; change `baseline_run_dir` accordingly.
+The SD3.5 experiments use a local Diffusers-format Stable Diffusion 3.5 Medium
+checkpoint. Set `model.path` in the YAML configuration files before running.
 
-## Checks
+Experiments involving external watermark baselines also require the
+corresponding baseline output directory. Set `baseline_run_dir` where needed.
 
-CPU-side algebra and metric tests:
+## Tests
+
+Run the CPU-side unit tests with:
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-All experiment commands are run from the repository root. On Linux/macOS:
+Run experiment commands from the repository root.
+
+Linux/macOS:
 
 ```bash
 export PYTHONPATH=src
 ```
 
-On Windows PowerShell:
+Windows PowerShell:
 
 ```powershell
 $env:PYTHONPATH = "src"
 ```
 
-## SD3.5 reproduction
+## SD3.5 experiments
 
-The frozen formal operating point is 144 pilots with `tau=1.6`. The complete
-from-scratch sequence is:
+The main operating point uses 144 pilots with `tau=1.6`.
+
+Run the experiments in the following order:
 
 ```bash
-python -m owt.experiments.terminal_clean_roundtrip \
+python -m ctqim.experiments.terminal_clean_roundtrip \
   --config configs/diagnostic/sd35_ctqim_clean_roundtrip_1000.yaml
 
-python -m owt.experiments.terminal_clean_roundtrip \
+python -m ctqim.experiments.terminal_clean_roundtrip \
   --config configs/diagnostic/sd35_ctqim_clean_roundtrip_test1000.yaml
 
-python -m owt.experiments.terminal_quality_probe \
+python -m ctqim.experiments.terminal_quality_probe \
   --config configs/diagnostic/sd35_terminal_quality_probe_200.yaml
 
-python -m owt.experiments.terminal_sd35_robustness_sweep \
+python -m ctqim.experiments.terminal_sd35_robustness_sweep \
   --config configs/diagnostic/sd35_ctqim_highpilot_sweep_test1000.yaml
 
-python -m owt.experiments.terminal_sd35_locked_threshold_sweep \
+python -m ctqim.experiments.terminal_sd35_locked_threshold_sweep \
   --config configs/diagnostic/sd35_ctqim_144p_tau1p6_locked_threshold_sweep_5000.yaml
 ```
 
-Before running, verify every input path in the five YAML files. Runs are
-restartable with `--resume` where the command supports it. The formal attack
-suite contains identity, JPEG 90/70/40, resize 0.8/0.6/0.4, Gaussian blur
-1/2/3, and Gaussian noise 0.01/0.02/0.04.
+Check the model, cache, and run-directory paths in the YAML files before
+launching the experiments.
 
-For the same-host comparison used with the eight external baselines, run:
+Use `--resume` for experiment runners that support resuming interrupted runs.
+
+The robustness evaluation includes:
+
+- identity
+- JPEG quality 90 / 70 / 40
+- resize scale 0.8 / 0.6 / 0.4
+- Gaussian blur σ = 1 / 2 / 3
+- Gaussian noise σ = 0.01 / 0.02 / 0.04
+
+For the same-host comparison against the eight external baselines:
 
 ```bash
-python -m owt.experiments.terminal_sd35_baseline_matched \
+python -m ctqim.experiments.terminal_sd35_baseline_matched \
   --config configs/diagnostic/sd35_ctqim_144p_tau1p6_baseline_matched_5000.yaml
 ```
 
-The corresponding smoke configurations are under `configs/smoke/`. They still
-require the model and any referenced upstream cache/frozen-run paths, but use
-small host counts to validate integration before a long run.
+Small integration configurations are available under `configs/smoke/` and can
+be used to verify the setup before running the full experiments.
 
 ## Repository layout
 
 ```text
-src/owt/             C-TQIM implementation and experiment runners
-configs/diagnostic/  fixed report-scale experiment definitions
-configs/smoke/       small integration configurations
-scripts/             optional quality-image export helpers
-tests/               CPU-side unit tests
+src/ctqim/            C-TQIM implementation and experiment runners
+configs/diagnostic/   report-scale experiment configurations
+configs/smoke/        small integration configurations
+scripts/              quality-image export helpers
+tests/                unit tests
+outputs/              experiment outputs
 ```
-
-Outputs are written below `outputs/` and are intentionally ignored by Git.

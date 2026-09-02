@@ -1,4 +1,4 @@
-"""Filesystem records used by small and formal OWT experiments."""
+"""Filesystem records used by small and formal C-TQIM experiments."""
 
 from __future__ import annotations
 

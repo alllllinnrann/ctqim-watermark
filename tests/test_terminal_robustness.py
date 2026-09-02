@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from owt.experiments.terminal_robustness import (
+from ctqim.experiments.terminal_robustness import (
     _calibrate_thresholds,
     _evaluate_detection,
     _preview_selection,

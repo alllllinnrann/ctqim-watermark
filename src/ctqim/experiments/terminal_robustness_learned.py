@@ -30,14 +30,14 @@ import numpy as np
 import torch
 import torch.nn.functional as functional
 
-from owt.attacks import ImageAttack, parse_attacks
-from owt.injection.gaussian_transport import (
+from ctqim.attacks import ImageAttack, parse_attacks
+from ctqim.injection.gaussian_transport import (
     low_frequency_dct_labels,
     make_low_frequency_dct_carriers,
 )
-from owt.injection.qim import qim_soft_scores
-from owt.metrics import summarize_values
-from owt.models.sd15 import SD15Runtime
+from ctqim.injection.qim import qim_soft_scores
+from ctqim.metrics import summarize_values
+from ctqim.models.sd15 import SD15Runtime
 
 from .config import load_yaml, require
 from .terminal_presence import _auc, _conservative_threshold

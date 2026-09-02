@@ -6,7 +6,7 @@ import unittest
 
 import torch
 
-from owt.injection.gaussian_transport import (
+from ctqim.injection.gaussian_transport import (
     binary_quantile_transport,
     decode_binary_source_symbols,
     low_frequency_dct_labels,

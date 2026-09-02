@@ -1,8 +1,8 @@
 import numpy as np
 
-from owt.experiments.terminal_blur2_frontend_sweep import _partial_auc
-from owt.experiments.terminal_presence import _auc
-from owt.experiments.terminal_sd35_locked_threshold_sweep import (
+from ctqim.experiments.terminal_blur2_frontend_sweep import _partial_auc
+from ctqim.experiments.terminal_presence import _auc
+from ctqim.experiments.terminal_sd35_locked_threshold_sweep import (
     _auc_fast,
     _partial_auc_fast,
     _threshold_operating_points,

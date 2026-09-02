@@ -10,9 +10,9 @@ import numpy as np
 import torch
 from PIL import Image, ImageDraw
 
-from owt.experiments.terminal_blur2_spatial import _write_images
-from owt.experiments.terminal_sd35_robustness_sweep import _load_clean_cache, _runtime
-from owt.injection.gaussian_transport import make_low_frequency_dct_carriers
+from ctqim.experiments.terminal_blur2_spatial import _write_images
+from ctqim.experiments.terminal_sd35_robustness_sweep import _load_clean_cache, _runtime
+from ctqim.injection.gaussian_transport import make_low_frequency_dct_carriers
 
 
 WORKPOINTS = ((16, 1.5), (32, 1.6), (80, 1.6))

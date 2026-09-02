@@ -21,11 +21,11 @@ import torch
 import torch.nn.functional as functional
 from PIL import Image, ImageFilter
 
-from owt.attacks import ImageAttack
-from owt.injection.gaussian_transport import make_low_frequency_dct_carriers
-from owt.injection.qim import qim_transport
-from owt.metrics import summarize_values
-from owt.models.sd15 import SD15Runtime
+from ctqim.attacks import ImageAttack
+from ctqim.injection.gaussian_transport import make_low_frequency_dct_carriers
+from ctqim.injection.qim import qim_transport
+from ctqim.metrics import summarize_values
+from ctqim.models.sd15 import SD15Runtime
 
 from .config import load_yaml, require
 from .terminal_presence import _auc

@@ -23,10 +23,10 @@ import numpy as np
 import torch
 from PIL import Image
 
-from owt.attacks import ImageAttack, apply_attack_batch, parse_attacks
-from owt.injection.gaussian_transport import low_frequency_dct_labels, make_low_frequency_dct_carriers
-from owt.metrics import summarize_values
-from owt.models.sd35 import SD35Runtime
+from ctqim.attacks import ImageAttack, apply_attack_batch, parse_attacks
+from ctqim.injection.gaussian_transport import low_frequency_dct_labels, make_low_frequency_dct_carriers
+from ctqim.metrics import summarize_values
+from ctqim.models.sd35 import SD35Runtime
 
 from .config import load_yaml, require
 from .terminal_blur2_frontend_sweep import _partial_auc

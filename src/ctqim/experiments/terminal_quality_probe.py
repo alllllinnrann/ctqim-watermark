@@ -31,12 +31,12 @@ from typing import Any, Iterable, Sequence
 import numpy as np
 import torch
 
-from owt.injection.gaussian_transport import (
+from ctqim.injection.gaussian_transport import (
     low_frequency_dct_labels,
     make_low_frequency_dct_carriers,
 )
-from owt.models.sd15 import SD15Runtime
-from owt.models.sd35 import SD35Runtime
+from ctqim.models.sd15 import SD15Runtime
+from ctqim.models.sd35 import SD35Runtime
 
 from .config import load_yaml, require
 from .terminal_qim import _fit_scalar_roundtrip

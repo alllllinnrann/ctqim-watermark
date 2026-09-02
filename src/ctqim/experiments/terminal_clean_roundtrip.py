@@ -13,8 +13,8 @@ from typing import Any
 import numpy as np
 import torch
 
-from owt.models.sd15 import SD15Runtime, make_initial_latents
-from owt.models.sd35 import SD35Runtime
+from ctqim.models.sd15 import SD15Runtime, make_initial_latents
+from ctqim.models.sd35 import SD35Runtime
 
 from .config import load_yaml, require
 from .terminal_qim import _records

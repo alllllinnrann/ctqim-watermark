@@ -21,8 +21,8 @@ from typing import Any, Sequence
 import numpy as np
 from PIL import Image, ImageFilter
 
-from owt.injection.gaussian_transport import make_low_frequency_dct_carriers
-from owt.models.sd15 import SD15Runtime
+from ctqim.injection.gaussian_transport import make_low_frequency_dct_carriers
+from ctqim.models.sd15 import SD15Runtime
 
 from .config import load_yaml, require
 from .terminal_presence import _auc

@@ -11,7 +11,7 @@ import numpy as np
 import torch
 from PIL import Image
 
-from owt.features import pooled_latent_features
+from ctqim.features import pooled_latent_features
 
 
 def make_initial_latents(

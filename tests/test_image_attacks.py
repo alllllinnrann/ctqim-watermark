@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
-from owt.attacks import ImageAttack, apply_attack_batch, apply_image_attack, parse_attacks
+from ctqim.attacks import ImageAttack, apply_attack_batch, apply_image_attack, parse_attacks
 
 
 def _gradient(size: int = 32) -> Image.Image:

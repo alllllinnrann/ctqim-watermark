@@ -1,7 +1,7 @@
 import numpy as np
 
-from owt.experiments.terminal_sd35_robustness_sweep import _fit_projection, _project_dct
-from owt.injection.gaussian_transport import make_low_frequency_dct_carriers
+from ctqim.experiments.terminal_sd35_robustness_sweep import _fit_projection, _project_dct
+from ctqim.injection.gaussian_transport import make_low_frequency_dct_carriers
 
 
 def test_fast_dct_projection_matches_dense_pool() -> None:

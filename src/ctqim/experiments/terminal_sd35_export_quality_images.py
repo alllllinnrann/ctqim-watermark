@@ -14,8 +14,8 @@ import numpy as np
 import torch
 from PIL import Image
 
-from owt.attacks import parse_attacks
-from owt.injection.gaussian_transport import make_low_frequency_dct_carriers
+from ctqim.attacks import parse_attacks
+from ctqim.injection.gaussian_transport import make_low_frequency_dct_carriers
 
 from .config import load_yaml, require
 from .terminal_blur2_spatial import _write_images

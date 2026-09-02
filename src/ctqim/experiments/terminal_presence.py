@@ -26,15 +26,15 @@ from typing import Any, Sequence
 import numpy as np
 import torch
 
-from owt.data.records import append_jsonl
-from owt.injection.gaussian_transport import (
+from ctqim.data.records import append_jsonl
+from ctqim.injection.gaussian_transport import (
     low_frequency_dct_labels,
     make_low_frequency_dct_carriers,
     project_latents,
 )
-from owt.injection.qim import qim_soft_scores, qim_transport, source_qim_symbols
-from owt.metrics import bit_error_rate, psnr, summarize_values, wilson_interval
-from owt.models.sd15 import SD15Runtime
+from ctqim.injection.qim import qim_soft_scores, qim_transport, source_qim_symbols
+from ctqim.metrics import bit_error_rate, psnr, summarize_values, wilson_interval
+from ctqim.models.sd15 import SD15Runtime
 
 from .config import load_yaml, require
 from .terminal_qim import (

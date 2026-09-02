@@ -22,15 +22,15 @@ import numpy as np
 import torch
 from PIL import Image
 
-from owt.attacks import ImageAttack, apply_attack_batch, parse_attacks
-from owt.data.records import append_jsonl, save_images
-from owt.injection.gaussian_transport import (
+from ctqim.attacks import ImageAttack, apply_attack_batch, parse_attacks
+from ctqim.data.records import append_jsonl, save_images
+from ctqim.injection.gaussian_transport import (
     low_frequency_dct_labels,
     make_low_frequency_dct_carriers,
 )
-from owt.injection.qim import qim_transport, source_qim_symbols
-from owt.metrics import psnr, summarize_values, wilson_interval
-from owt.models.sd15 import SD15Runtime
+from ctqim.injection.qim import qim_transport, source_qim_symbols
+from ctqim.metrics import psnr, summarize_values, wilson_interval
+from ctqim.models.sd15 import SD15Runtime
 
 from .config import load_yaml, require
 from .terminal_presence import _auc, _ber_summary, _conservative_threshold, _estimated_scores, _presence_scores

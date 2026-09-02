@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from owt.experiments.terminal_presence import (
+from ctqim.experiments.terminal_presence import (
     _conservative_threshold,
     _detection_summary,
     _presence_scores,
