@@ -1,0 +1,5 @@
+# Optional dependencies for terminal_sd35_quality_comparison.py.
+lpips>=0.1.4
+open_clip_torch>=2.26
+torchmetrics[image]>=1.4
+torch-fidelity>=0.3

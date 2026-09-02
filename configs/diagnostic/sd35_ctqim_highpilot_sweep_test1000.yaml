@@ -1,0 +1,70 @@
+experiment:
+  name: sd35_ctqim_highpilot_sweep_test1000
+  output_root: outputs/tiny/sd35_ctqim_robustness
+  seed: 20260820
+  prompt_seed: 733
+  reuse_clean_roundtrip_cache: outputs/tiny/sd35_ctqim_robustness/sd35_ctqim_clean_roundtrip_test1000/cache/clean_terminal_roundtrip.npz
+
+model:
+  architecture: sd35
+  path: /root/autodl-tmp/models/sd35-medium
+  resolution: 1024
+  latent_shape: [16, 128, 128]
+  num_inference_steps: 28
+  guidance_scale: 4.5
+  use_fp16_variant: true
+
+runtime:
+  device: cuda
+  dtype: float16
+  batch_size: 1
+
+splits:
+  calibration: 200
+  validation: 400
+  test: 1000
+
+carrier:
+  max_frequency: 4
+  include_dc: true
+  quality_probe_npz: outputs/tiny/sd35_ctqim_robustness/sd35_terminal_quality_probe_200/metrics/carrier_quality_probe.npz
+  quality_probe_key: q_probe_0p25
+
+grid:
+  pilot_counts: [80, 96, 112, 128, 144, 160]
+  taus: [1.4, 1.5, 1.6]
+
+qim:
+  dither_seed: 337
+  pilot_seed: 1201
+
+reader:
+  feature_pool_size: 64
+
+detector:
+  target_fpr: 0.01
+
+image_export:
+  enabled: true
+  save_clean: true
+  save_watermark: true
+  save_attacked: false
+  format: png
+  png_compress_level: 6
+
+attacks:
+  seed: 1701
+  items:
+    - {name: identity, kind: identity}
+    - {name: jpeg_90, kind: jpeg, value: 90}
+    - {name: jpeg_70, kind: jpeg, value: 70}
+    - {name: jpeg_40, kind: jpeg, value: 40}
+    - {name: resize_0p8, kind: resize, value: 0.8}
+    - {name: resize_0p6, kind: resize, value: 0.6}
+    - {name: resize_0p4, kind: resize, value: 0.4}
+    - {name: blur_sigma_1, kind: gaussian_blur, value: 1.0}
+    - {name: blur_sigma_2, kind: gaussian_blur, value: 2.0}
+    - {name: blur_sigma_3, kind: gaussian_blur, value: 3.0}
+    - {name: noise_sigma_0p01, kind: gaussian_noise, value: 0.01}
+    - {name: noise_sigma_0p02, kind: gaussian_noise, value: 0.02}
+    - {name: noise_sigma_0p04, kind: gaussian_noise, value: 0.04}

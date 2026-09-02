@@ -1,0 +1,60 @@
+experiment:
+  name: sd35_ctqim_144p_tau1p6_baseline_matched_smoke
+  output_root: outputs/smoke/sd35_ctqim_robustness
+  seed: 20260901
+
+frozen_source:
+  run_dir: outputs/tiny/sd35_ctqim_robustness/sd35_ctqim_highpilot_sweep_test1000
+  pilot_count: 144
+  tau: 1.6
+  threshold_clean_count: 1000
+
+model:
+  architecture: sd35
+  path: /root/autodl-tmp/models/sd35-medium
+  resolution: 1024
+  latent_shape: [16, 128, 128]
+  num_inference_steps: 28
+  guidance_scale: 4.5
+  use_fp16_variant: true
+
+runtime:
+  device: cuda
+  dtype: float16
+  batch_size: 1
+
+carrier:
+  max_frequency: 4
+  include_dc: true
+
+reader:
+  feature_pool_size: 64
+
+detector:
+  target_fprs: [0.01]
+  default_target_fpr: 0.01
+
+baseline_matched:
+  baseline_run_dir: /root/autodl-tmp/baseline_smoke_20260822/outputs/sd35_eight_baselines_5000_v1
+  shard_count: 100
+  hosts_per_shard: 50
+  calibration_count: 2
+  test_count: 2
+  chunk_size: 2
+
+attacks:
+  seed: 1701
+  items:
+    - {name: identity, kind: identity}
+    - {name: jpeg_90, kind: jpeg, value: 90}
+    - {name: jpeg_70, kind: jpeg, value: 70}
+    - {name: jpeg_40, kind: jpeg, value: 40}
+    - {name: resize_0p8, kind: resize, value: 0.8}
+    - {name: resize_0p6, kind: resize, value: 0.6}
+    - {name: resize_0p4, kind: resize, value: 0.4}
+    - {name: blur_sigma_1, kind: gaussian_blur, value: 1.0}
+    - {name: blur_sigma_2, kind: gaussian_blur, value: 2.0}
+    - {name: blur_sigma_3, kind: gaussian_blur, value: 3.0}
+    - {name: noise_sigma_0p01, kind: gaussian_noise, value: 0.01}
+    - {name: noise_sigma_0p02, kind: gaussian_noise, value: 0.02}
+    - {name: noise_sigma_0p04, kind: gaussian_noise, value: 0.04}

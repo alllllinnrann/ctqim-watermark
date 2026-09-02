@@ -1,0 +1,16 @@
+experiment:
+  name: sd35_terminal_quality_probe_smoke
+  output_root: outputs/smoke/sd35_ctqim
+  attack: identity
+  source_clean_roundtrip_cache: outputs/tiny/sd35_ctqim_robustness/sd35_ctqim_clean_roundtrip_1000/cache/clean_terminal_roundtrip.npz
+model:
+  architecture: sd35
+  path: /root/autodl-tmp/models/sd35-medium
+  resolution: 1024
+  latent_shape: [16, 128, 128]
+  num_inference_steps: 28
+  guidance_scale: 4.5
+  use_fp16_variant: true
+runtime: {device: cuda, dtype: float16, direction_batch_size: 4, decode_batch_size: 2}
+carrier: {family: low_frequency_dct, max_frequency: 2, include_dc: true, num_modes: 16}
+probe: {sample_count: 1, multipliers: [0.25], selection_multiplier: 0.25}
