@@ -1,70 +1,20 @@
-# Python
-__pycache__/
-*.py[cod]
-*.pyd
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
-.venv/
-venv/
-
-# IDE and operating-system files
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
-
-# Private/local configuration
-.env
-.env.*
-*.local.yaml
-*.local.yml
-
-# Models, datasets, experiment outputs, and logs
-/data/
-/outputs/
-/models/
-/checkpoints/
-/logs/
-*.log
-*.pid
-*.npz
-*.npy
-*.pt
-*.pth
-*.ckpt
-*.safetensors
-
-# Generated media, reports, and archives are not part of the core-code repo
-*.png
-*.jpg
-*.jpeg
-*.webp
-*.pdf
-*.zip
-*.tar
-*.tar.gz
-
-# Local exploratory material
-/experiments/
-src/note.txt
-
-# Historical SD1.5 and superseded research branches kept locally
-configs/diagnostic/sd15_*.yaml
-configs/smoke/sd15_*.yaml
-scripts/analyze_learned_reader_conditions.py
-scripts/recompute_gmi_from_manifest.py
-scripts/run_ctqim_*.sh
-scripts/*.sh
-scripts/sync_to_server.ps1
-src/ctqim/experiments/initial_diagnostic.py
-src/ctqim/experiments/terminal_attackaware_latency.py
-src/ctqim/experiments/terminal_cache_readers.py
-src/ctqim/experiments/terminal_multiattack_writer_bank*.py
-src/ctqim/experiments/terminal_multisigma_frontend_bank.py
-src/ctqim/experiments/terminal_pilot_sweep.py
-src/ctqim/experiments/terminal_robustness_ablation.py
-tests/test_terminal_pilot_sweep.py
-tests/test_terminal_robustness_ablation.py
+# Public-release allowlist: all other research files remain local.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/pyproject.toml
+!/src/
+/src/*
+!/src/ctqim/
+/src/ctqim/*
+!/src/ctqim/__init__.py
+!/src/ctqim/injection/
+!/src/ctqim/experiments/
+/src/ctqim/injection/*
+!/src/ctqim/injection/__init__.py
+!/src/ctqim/injection/qim.py
+!/src/ctqim/injection/gaussian_transport.py
+/src/ctqim/experiments/*
+!/src/ctqim/experiments/__init__.py
+!/src/ctqim/experiments/deployment_ranking.py

@@ -1,2 +1,1 @@
-"""Runnable, versioned experimental entry points."""
-
+"""Offline deployment-calibration helpers."""

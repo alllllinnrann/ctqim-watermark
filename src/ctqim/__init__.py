@@ -1,3 +1,3 @@
-"""C-TQIM diffusion watermark research package."""
+"""Core C-TQIM terminal-latent watermark algorithms."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

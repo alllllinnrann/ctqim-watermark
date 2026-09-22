@@ -1,107 +1,117 @@
 # C-TQIM
 
-C-TQIM (Cost-aware Terminal Quantization Index Modulation) embeds a keyed QIM
-pilot into the terminal latent of a diffusion model before VAE decoding.
+Core algorithms for Cost-aware Terminal Quantization Index Modulation.
+C-TQIM writes a fixed keyed pilot into a diffusion model's terminal latent,
+before VAE decoding. Detection uses one frozen VAE encode and analytic QIM
+scoring; diffusion inversion is not required.
 
-Detection only requires one VAE encode followed by analytic carrier projection.
-No diffusion inversion is needed.
+This is an algorithm library, not the research experiment suite. Model weights,
+calibrated keys, generation, sweeps, attacks, benchmarks, and quality evaluation
+are not bundled.
 
-## Setup
+## Install
+
+Download the source from the [anonymous repository](https://anonymous.4open.science/r/ctqim-watermark-26B5/)
+and extract it into `ctqim-watermark`.
 
 ```bash
-git clone https://github.com/alllllinnrann/ctqim-watermark.git
 cd ctqim-watermark
-
 python -m venv .venv
-source .venv/bin/activate            # Linux/macOS
-# .venv\Scripts\Activate.ps1         # Windows PowerShell
+source .venv/bin/activate       # Windows: .venv\Scripts\Activate.ps1
 
-python -m pip install --upgrade pip
-
-# Install the appropriate PyTorch build for your CUDA environment first.
-pip install torch torchvision
-
-pip install -r requirements.txt
+# Install the PyTorch build appropriate for your CPU/CUDA environment first.
+pip install torch
 pip install -e .
 ```
 
-For image-quality evaluation:
+Python 3.10+, NumPy, and PyTorch are required. Bring your own diffusion model
+and VAE; Diffusers is not a dependency of the tensor-level algorithms.
 
-```bash
-pip install -r requirements-quality.txt
+## Write and read
+
+This integration example assumes an existing terminal latent batch `terminal`
+and calibrated configuration `key`. It does not generate calibration data.
+
+```python
+import numpy as np
+import torch
+
+from ctqim.injection import (
+    make_low_frequency_dct_carriers, project_latents,
+    qim_soft_scores, qim_transport,
+)
+from ctqim.experiments.deployment_ranking import identity_coordinates
+
+# SD3.5 Medium: terminal [B, 16, 128, 128]; 256 candidate DCT directions.
+pool = make_low_frequency_dct_carriers(*terminal.shape[1:], max_frequency=4)
+carriers = pool[:, key["indices"]]
+watermarked = qim_transport(
+    terminal, carriers, key["pilot"],
+    steps=key["steps"], dither=key["dither"],
+)
+
+# Decode watermarked with your frozen VAE and quantize to RGB.
+# For detection, obtain observed through one posterior-mean VAE encode.
+# Apply the same model scaling/shift convention to terminal and observed.
+projection = project_latents(observed, carriers).detach().cpu().numpy()
+estimate = identity_coordinates(projection, key["alpha"], key["beta"])
+soft = qim_soft_scores(
+    torch.from_numpy(estimate.astype(np.float32)),
+    steps=key["steps"], dither=key["dither"],
+)
+score = (soft * torch.as_tensor(key["pilot"], dtype=soft.dtype)).mean(dim=1)
+detected = score >= key["threshold"]
 ```
 
-The SD3.5 experiments use a local Diffusers-format Stable Diffusion 3.5 Medium
-checkpoint. Set `model.path` in the YAML configuration files before running.
+`key` contains ordered carrier indices, identity affine parameters `alpha` and
+`beta`, positive per-carrier `steps`, `dither`, a fixed +/-1 `pilot`, and a
+separately calibrated `threshold`. These must be fitted/frozen for your model;
+arbitrary parameters do not reproduce the paper. The SD3.5 operating point
+uses 144 carriers and `steps = 1.6 * source_std`. These are known pilots,
+not a claim of 144-bit arbitrary payload capacity.
 
-## Tests
+The writer uses lattices `d + Delta * Z` and `d + Delta/2 + Delta * Z`.
+Scores favor the +1 lattice; align them with the pilot before averaging.
+Calibrate the threshold on held-out clean scores, not the test set.
+A target calibration FPR does not guarantee test FPR.
 
-Run the CPU-side unit tests with:
+## Deployment-consistent selection
 
-```bash
-python -m unittest discover -s tests -p "test_*.py"
+```python
+from ctqim.experiments.deployment_ranking import rank_deployment
+
+indices, costs = rank_deployment(
+    source, observations, alpha, beta, rgb_cost,
+    allowed=["identity", "jpeg", "blur"], count=144,
+)
 ```
 
-Run experiment commands from the repository root.
+`source` is an [N, K] array of clean terminal projections. `observations` maps
+condition names to matching [N, K] encoded projections. Identity round trips
+provide `alpha` and `beta`; `rgb_cost` holds per-direction RGB distortion costs.
+This helper consumes offline measurements; it does not generate them or fit
+the affine parameters.
 
-Linux/macOS:
-
-```bash
-export PYTHONPATH=src
-```
-
-Windows PowerShell:
-
-```powershell
-$env:PYTHONPATH = "src"
-```
-
-## SD3.5 experiments
-
-The main operating point uses 144 pilots with `tau=1.6`.
-
-Run the experiments in the following order:
-
-```bash
-python -m ctqim.experiments.terminal_clean_roundtrip \
-  --config configs/diagnostic/sd35_ctqim_clean_roundtrip_1000.yaml
-
-python -m ctqim.experiments.terminal_clean_roundtrip \
-  --config configs/diagnostic/sd35_ctqim_clean_roundtrip_test1000.yaml
-
-python -m ctqim.experiments.terminal_quality_probe \
-  --config configs/diagnostic/sd35_terminal_quality_probe_200.yaml
-
-python -m ctqim.experiments.terminal_sd35_robustness_sweep \
-  --config configs/diagnostic/sd35_ctqim_highpilot_sweep_test1000.yaml
-
-python -m ctqim.experiments.terminal_sd35_locked_threshold_sweep \
-  --config configs/diagnostic/sd35_ctqim_144p_tau1p6_locked_threshold_sweep_5000.yaml
-```
-
-Check the model, cache, and run-directory paths in the YAML files before
-launching the experiments.
-
-Use `--resume` for experiment runners that support resuming interrupted runs.
-
-The robustness evaluation includes:
-
-- identity
-- JPEG quality 90 / 70 / 40
-- resize scale 0.8 / 0.6 / 0.4
-- Gaussian blur σ = 1 / 2 / 3
-- Gaussian noise σ = 0.01 / 0.02 / 0.04
-
-Small integration configurations are available under `configs/smoke/` and can
-be used to verify the setup before running the full experiments.
-
-## Repository layout
+The D ranking preserves bias using the deployed identity transform:
 
 ```text
-src/ctqim/            C-TQIM implementation and experiment runners
-configs/diagnostic/   report-scale experiment configurations
-configs/smoke/        small integration configurations
-scripts/              quality-image export helpers
-tests/                unit tests
-outputs/              experiment outputs
+estimate = (observed - beta_identity) / alpha_identity
+error = estimate - source
+cost = rgb_cost * max_allowed_condition(mean_host(error ** 2))
 ```
+
+Only allowed conditions enter selection. Historical L ranking instead uses
+attack-specific regression residuals; L results must not be relabeled as D.
+
+## Core files
+
+```text
+src/ctqim/injection/qim.py                  QIM writer and lattice scoring
+src/ctqim/injection/gaussian_transport.py   Carriers and latent projection
+src/ctqim/experiments/deployment_ranking.py Identity transform and D ranking
+```
+
+Package initializers and installation metadata complete the dependency closure.
+The carrier module retains its existing helpers to preserve implementation
+compatibility. Historical runners/configurations remain in Git history, not
+in this release.
