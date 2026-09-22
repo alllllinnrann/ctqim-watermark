@@ -85,7 +85,8 @@ def _qim_scores(
     steps: np.ndarray,
     dither: np.ndarray,
 ) -> np.ndarray:
-    estimate = (np.asarray(projection, dtype=np.float64) - beta.reshape(1, -1)) / alpha.reshape(1, -1)
+    from .deployment_ranking import identity_coordinates
+    estimate = identity_coordinates(projection, alpha.reshape(1, -1), beta.reshape(1, -1))
     return qim_soft_scores(
         torch.from_numpy(estimate.astype(np.float32, copy=False)),
         steps=torch.from_numpy(steps.astype(np.float32, copy=False)),

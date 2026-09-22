@@ -34,8 +34,27 @@ pip install -r requirements-quality.txt
 The SD3.5 experiments use a local Diffusers-format Stable Diffusion 3.5 Medium
 checkpoint. Set `model.path` in the YAML configuration files before running.
 
-Experiments involving external watermark baselines also require the
-corresponding baseline output directory. Set `baseline_run_dir` where needed.
+## Carrier calibration
+
+The QIM writer and analytic lattice reader live in
+`src/ctqim/injection/qim.py`. Deployment-consistent carrier selection is
+implemented in `src/ctqim/experiments/deployment_ranking.py`.
+
+For each candidate carrier, the D variant evaluates the attack observation
+using the same identity-calibrated affine transform as the deployed reader:
+
+```text
+estimate = (observed - beta_identity) / alpha_identity
+error = estimate - source
+cost = rgb_cost * max_attack(mean_host(error ** 2))
+```
+
+This retains gain/offset drift and error bias. Only explicitly allowed attack
+conditions enter selection. It does not change QIM modulation or lattice
+scoring. The historical L ranking instead uses attack-specific regression
+residuals; its results must not be relabeled as D results. The experiment
+commands below retain their original configurations and are not implicitly
+converted to D by this helper update.
 
 ## Tests
 
@@ -94,13 +113,6 @@ The robustness evaluation includes:
 - resize scale 0.8 / 0.6 / 0.4
 - Gaussian blur σ = 1 / 2 / 3
 - Gaussian noise σ = 0.01 / 0.02 / 0.04
-
-For the same-host comparison against the eight external baselines:
-
-```bash
-python -m ctqim.experiments.terminal_sd35_baseline_matched \
-  --config configs/diagnostic/sd35_ctqim_144p_tau1p6_baseline_matched_5000.yaml
-```
 
 Small integration configurations are available under `configs/smoke/` and can
 be used to verify the setup before running the full experiments.
