@@ -9,32 +9,34 @@ embedding and inversion-free detection.
 
 ## Get started
 
-Download the source from the anonymous page above, or clone a Git mirror
-(replace `<git-url>` with its Git clone URL):
+Download the source from the anonymous repository above and extract it into
+`ctqim-watermark`. The anonymous page is not a Git clone endpoint.
 
 ```bash
-git clone <git-url> ctqim-watermark
 cd ctqim-watermark
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\Activate.ps1
 pip install torch
-pip install -e .
+pip install -e ".[image]"
 ```
 
-Requires Python 3.10+. Run this minimal latent-space example in Python:
+Requires Python 3.10+, a local SD3.5 Medium model, a calibrated watermark key
+(`deployment_qim.npz`), and its locked detection threshold (`threshold_locked.json`).
+Model weights and calibration files are not included in this repository.
+Replace the paths below with your own files.
 
-```python
-import torch
-from ctqim.injection import (
-    make_low_frequency_dct_carriers, qim_transport, source_qim_symbols,
-)
+Generate a watermarked image:
 
-latent = torch.randn(1, 1, 8, 8)
-carriers = make_low_frequency_dct_carriers(1, 8, 8, max_frequency=2)
-pilot = torch.tensor([1, -1, 1, -1])
-marked = qim_transport(latent, carriers, pilot, steps=1.6)
-print(source_qim_symbols(marked, carriers, steps=1.6))
+```bash
+python -m ctqim embed --model /path/to/sd35-medium --key /path/to/deployment_qim.npz --prompt "A cat sitting on a wooden table" --seed 42 --output watermarked.png
 ```
 
-This checks the core writer/reader on a synthetic latent. Image-level use
-requires your diffusion model, VAE, and calibrated watermark parameters.
+Detect the watermark (one VAE encode; prints the score and decision):
+
+```bash
+python -m ctqim detect --model /path/to/sd35-medium --key /path/to/deployment_qim.npz --threshold-config /path/to/threshold_locked.json --image watermarked.png
+```
+
+Use `--terminal /path/to/terminal.npz` instead of `--prompt` to watermark an
+existing terminal latent. The SD3.5 commands use 1024x1024 images and default
+to CUDA; use `--device cpu` if needed. Run `python -m ctqim --help` for options.

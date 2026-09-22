@@ -9,6 +9,8 @@
 !/src/ctqim/
 /src/ctqim/*
 !/src/ctqim/__init__.py
+!/src/ctqim/__main__.py
+!/src/ctqim/cli.py
 !/src/ctqim/injection/
 !/src/ctqim/experiments/
 /src/ctqim/injection/*
