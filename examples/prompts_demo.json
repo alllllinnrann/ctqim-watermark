@@ -1,0 +1,28 @@
+{
+  "offline": [
+    {"prompt": "A red fox resting in a sunlit forest", "seed": 10101},
+    {"prompt": "A white sailboat on a calm blue lake", "seed": 10102},
+    {"prompt": "A wooden cabin under a snowy mountain", "seed": 10103},
+    {"prompt": "A close-up photograph of yellow sunflowers", "seed": 10104}
+  ],
+  "validation": [
+    {"prompt": "A bicycle parked beside an old brick wall", "seed": 20201},
+    {"prompt": "A bowl of oranges on a kitchen table", "seed": 20202},
+    {"prompt": "A city skyline reflected in a river at dusk", "seed": 20203},
+    {"prompt": "A small dog running across a green lawn", "seed": 20204},
+    {"prompt": "An antique clock on a wooden shelf", "seed": 20205},
+    {"prompt": "A waterfall among moss-covered rocks", "seed": 20206},
+    {"prompt": "A blue ceramic vase with white flowers", "seed": 20207},
+    {"prompt": "A train crossing a bridge in the countryside", "seed": 20208}
+  ],
+  "test": [
+    {"prompt": "A cat sleeping on a blue sofa", "seed": 30301},
+    {"prompt": "A lighthouse on a windy coast", "seed": 30302},
+    {"prompt": "Fresh apples in a wicker basket", "seed": 30303},
+    {"prompt": "A narrow street in a European town", "seed": 30304},
+    {"prompt": "A horse standing in a grassy field", "seed": 30305},
+    {"prompt": "A cup of coffee beside an open book", "seed": 30306},
+    {"prompt": "A wooden fishing boat at sunrise", "seed": 30307},
+    {"prompt": "Colorful autumn leaves on a forest path", "seed": 30308}
+  ]
+}

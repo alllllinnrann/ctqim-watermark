@@ -1,0 +1,15 @@
+{
+  "offline": [
+    {"prompt": "A red fox resting in a sunlit forest", "seed": 10101},
+    {"prompt": "A white sailboat on a calm blue lake", "seed": 10102},
+    {"prompt": "A wooden cabin under a snowy mountain", "seed": 10103}
+  ],
+  "validation": [
+    {"prompt": "A bicycle parked beside an old brick wall", "seed": 20201},
+    {"prompt": "A bowl of oranges on a kitchen table", "seed": 20202}
+  ],
+  "test": [
+    {"prompt": "A cat sleeping on a blue sofa", "seed": 30301},
+    {"prompt": "A lighthouse on a windy coast", "seed": 30302}
+  ]
+}

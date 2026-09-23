@@ -11,6 +11,7 @@
 !/src/ctqim/__init__.py
 !/src/ctqim/__main__.py
 !/src/ctqim/cli.py
+!/src/ctqim/reproduce.py
 !/src/ctqim/injection/
 !/src/ctqim/experiments/
 /src/ctqim/injection/*
@@ -20,3 +21,9 @@
 /src/ctqim/experiments/*
 !/src/ctqim/experiments/__init__.py
 !/src/ctqim/experiments/deployment_ranking.py
+!/examples/
+!/examples/prompts_demo.json
+!/examples/prompts_smoke.json
+!/tests/
+/tests/*
+!/tests/test_public_reproduction.py
