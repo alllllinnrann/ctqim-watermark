@@ -226,7 +226,9 @@ def make_key(runtime: Runtime, out: Path, sources: np.ndarray, observed: np.ndar
     alpha, beta, std = fit_identity(sources, observed[:, identity_index])
     q = probe_cost(runtime, terminals, std, candidates)
     obs = {a[0]: observed[:, i] for i, a in enumerate(ATTACKS)}
-    indices, cost = rank_deployment(sources, obs, alpha, beta, q, list(obs), count=pilots)
+    indices, cost, risk = rank_deployment(
+        sources, obs, alpha, beta, q, list(obs), count=pilots,
+        return_diagnostics=True)
     steps = tau * std[indices]
     pilot = np.random.default_rng(2026091207).choice([-1, 1], size=pilots).astype(np.int8)
     dither = np.random.default_rng(2026091208).uniform(size=pilots) * steps
@@ -234,7 +236,10 @@ def make_key(runtime: Runtime, out: Path, sources: np.ndarray, observed: np.ndar
                steps=steps, dither=dither, pilot=pilot)
     np.savez_compressed(out / "deployment_qim.npz", **key)
     np.savez_compressed(out / "ranking_diagnostics.npz", cost=cost, rgb_cost=q,
-                        source_std=std, selected_indices=indices)
+                        source_std=std, selected_indices=indices,
+                        identity_alpha=alpha, identity_beta=beta,
+                        ranking_metric=np.asarray('fixed_identity_bias_preserving_mse'),
+                        **risk)
     return load_key(out / "deployment_qim.npz")
 
 
