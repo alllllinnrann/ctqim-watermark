@@ -18,7 +18,7 @@ import torch
 from PIL import Image, ImageFilter
 
 from .cli import load_key
-from .experiments.deployment_ranking import rank_deployment
+from .experiments.deployment_ranking import identity_coordinates, rank_deployment
 from .injection import make_low_frequency_dct_carriers, qim_transport
 
 
@@ -31,6 +31,25 @@ ATTACKS = (
     ("noise0.01", "noise", .01), ("noise0.02", "noise", .02),
     ("noise0.04", "noise", .04),
 )
+
+PROTOCOL_VERSION = "fixed-identity-mse-candidate-key-v2"
+PILOT_SEED = 1201
+DITHER_SEED = 337
+
+
+def calibration_indices(exclude_family: str | None = None) -> list[int]:
+    """Keep Identity and exclude a family's three conditions from calibration."""
+    if exclude_family not in (None, "jpeg", "resize", "blur", "noise"):
+        raise ValueError("unknown excluded attack family")
+    return [i for i, (_, kind, _) in enumerate(ATTACKS) if kind != exclude_family]
+
+
+def candidate_key(indices: np.ndarray, *, pilot_seed: int = PILOT_SEED,
+                  dither_seed: int = DITHER_SEED) -> tuple[np.ndarray, np.ndarray]:
+    """Bind experimental symbols/fractions to all 256 candidate IDs, not ranks."""
+    pilot = np.random.default_rng(pilot_seed).choice([-1, 1], size=256).astype(np.int8)
+    fraction = np.random.default_rng(dither_seed).uniform(size=256)
+    return pilot[indices], fraction[indices]
 
 
 def fit_identity(source: np.ndarray, observed: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -221,20 +240,26 @@ def probe_cost(runtime: Runtime, terminals: list[torch.Tensor], source_std: np.n
 
 
 def make_key(runtime: Runtime, out: Path, sources: np.ndarray, observed: np.ndarray,
-             terminals: list[torch.Tensor], pilots: int, tau: float, candidates: int) -> dict[str, np.ndarray]:
+             terminals: list[torch.Tensor], pilots: int, tau: float, candidates: int,
+             *, exclude_family: str | None = None, pilot_seed: int = PILOT_SEED,
+             dither_seed: int = DITHER_SEED) -> dict[str, np.ndarray]:
     identity_index = next(i for i, a in enumerate(ATTACKS) if a[0] == "identity")
     alpha, beta, std = fit_identity(sources, observed[:, identity_index])
     q = probe_cost(runtime, terminals, std, candidates)
     obs = {a[0]: observed[:, i] for i, a in enumerate(ATTACKS)}
+    allowed = [ATTACKS[i][0] for i in calibration_indices(exclude_family)]
     indices, cost, risk = rank_deployment(
-        sources, obs, alpha, beta, q, list(obs), count=pilots,
+        sources, obs, alpha, beta, q, allowed, count=pilots,
         return_diagnostics=True)
     steps = tau * std[indices]
-    pilot = np.random.default_rng(2026091207).choice([-1, 1], size=pilots).astype(np.int8)
-    dither = np.random.default_rng(2026091208).uniform(size=pilots) * steps
+    pilot, fraction = candidate_key(indices, pilot_seed=pilot_seed, dither_seed=dither_seed)
+    dither = fraction * steps
     key = dict(indices=indices, alpha=alpha[indices], beta=beta[indices],
                steps=steps, dither=dither, pilot=pilot)
-    np.savez_compressed(out / "deployment_qim.npz", **key)
+    np.savez_compressed(out / "deployment_qim.npz", **key,
+                        protocol_version=np.asarray(PROTOCOL_VERSION),
+                        pilot_seed=pilot_seed, dither_seed=dither_seed,
+                        dither_fraction=fraction, source_std=std[indices])
     np.savez_compressed(out / "ranking_diagnostics.npz", cost=cost, rgb_cost=q,
                         source_std=std, selected_indices=indices,
                         identity_alpha=alpha, identity_beta=beta,
@@ -246,7 +271,7 @@ def make_key(runtime: Runtime, out: Path, sources: np.ndarray, observed: np.ndar
 def score_projection(projection: np.ndarray, key: dict[str, np.ndarray]) -> float:
     from .injection import qim_soft_scores
     selected = projection[key["indices"]]
-    estimate = ((selected.astype(np.float64) - key["beta"]) / key["alpha"]).astype(np.float32)
+    estimate = identity_coordinates(selected, key["alpha"], key["beta"]).astype(np.float32)
     scores = qim_soft_scores(torch.from_numpy(estimate[None]),
                              steps=key["steps"].astype(np.float32),
                              dither=key["dither"].astype(np.float32)).numpy()[0]
@@ -291,12 +316,18 @@ def run(args: argparse.Namespace) -> Path:
     rows = load_manifest(args.manifest)
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
-    configuration = dict(model=str(args.model.resolve()), manifest=rows, pilots=args.pilots,
+    allowed_indices = calibration_indices(args.exclude_family)
+    configuration = dict(protocol_version=PROTOCOL_VERSION, device=args.device,
+                         pilot_seed=args.pilot_seed, dither_seed=args.dither_seed,
+                         key_binding="candidate_id", exclude_family=args.exclude_family,
+                         model=str(args.model.resolve()), manifest=rows, pilots=args.pilots,
                          candidate_count=args.candidate_count, tau=args.tau, target_fpr=args.target_fpr,
                          attacks=[a[0] for a in ATTACKS])
     config_path = output / "config.json"
     if config_path.exists() and json.loads(config_path.read_text(encoding="utf-8")) != configuration:
-        raise ValueError("output directory contains a different experiment configuration")
+        raise ValueError("output directory contains a different protocol/configuration; use a new output directory")
+    if not config_path.exists() and any(output.iterdir()):
+        raise ValueError("output directory has unversioned artifacts; use a new output directory")
     config_path.write_text(json.dumps(configuration, indent=2), encoding="utf-8")
     if (output / "EVALUATION_COMPLETE").exists():
         return output
@@ -312,7 +343,9 @@ def run(args: argparse.Namespace) -> Path:
         key = load_key(key_path)
     else:
         key = make_key(runtime, output, np.stack(sources), np.stack(observations),
-                       terminals, args.pilots, args.tau, args.candidate_count)
+                       terminals, args.pilots, args.tau, args.candidate_count,
+                       exclude_family=args.exclude_family, pilot_seed=args.pilot_seed,
+                       dither_seed=args.dither_seed)
     clean_validation = []
     for i, row in enumerate(rows["validation"]):
         _, _, _, observed = clean_host(runtime, output, "validation", i, row)
@@ -320,10 +353,12 @@ def run(args: argparse.Namespace) -> Path:
         print(f"validation {i+1}/{len(rows['validation'])}", flush=True)
     validation = np.asarray(clean_validation)
     threshold = max(conservative_threshold(validation[:, j], args.target_fpr)
-                    for j in range(len(ATTACKS)))
+                    for j in allowed_indices)
     locked = dict(threshold=threshold, target_fpr=args.target_fpr,
                   validation_count=len(validation), attacks=[a[0] for a in ATTACKS],
                   calibration_fpr={a[0]:float(np.mean(validation[:,j]>=threshold)) for j,a in enumerate(ATTACKS)})
+    locked["allowed_calibration_conditions"] = [ATTACKS[i][0] for i in allowed_indices]
+    locked["exclude_family"] = args.exclude_family
     (output / "threshold_locked.json").write_text(json.dumps(locked, indent=2), encoding="utf-8")
     clean_scores, marked_scores, quality = [], [], []
     for i, row in enumerate(rows["test"]):
@@ -342,6 +377,9 @@ def run(args: argparse.Namespace) -> Path:
                                 tpr=float(np.mean(w>=threshold)), fpr=float(np.mean(c>=threshold)),
                                 tp=int(np.sum(w>=threshold)), fp=int(np.sum(c>=threshold)), n=len(c))
     summary = dict(status="complete", split_counts={k:len(v) for k,v in rows.items()},
+                   protocol_version=PROTOCOL_VERSION,
+                   allowed_calibration_conditions=locked["allowed_calibration_conditions"],
+                   exclude_family=args.exclude_family,
                    threshold=threshold, pilot_count=args.pilots, tau=args.tau,
                    per_attack=per_attack,
                    macro_auc=float(np.mean([v["auc"] for v in per_attack.values()])),
@@ -372,6 +410,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--candidate-count", type=int, default=256, help="256 for the full DCT pool; lower values only for a smoke run")
     parser.add_argument("--tau", type=float, default=1.6)
     parser.add_argument("--target-fpr", type=float, default=.01)
+    parser.add_argument("--pilot-seed", type=int, default=PILOT_SEED)
+    parser.add_argument("--dither-seed", type=int, default=DITHER_SEED)
+    parser.add_argument("--exclude-family", choices=("jpeg", "resize", "blur", "noise"),
+                        help="exclude three conditions from both ranking and threshold calibration; test all 13")
     args = parser.parse_args(argv)
     result = run(args)
     print(json.dumps({"result_dir":str(result),"summary":str(result/"summary.json"),

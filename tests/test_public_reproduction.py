@@ -81,3 +81,77 @@ def test_make_key_saves_mse_and_qim_roundtrip(tmp_path, monkeypatch):
                             key['pilot'], steps=key['steps'], dither=key['dither'])
     projected = written.numpy()[0] * alpha + beta
     assert reproduction.score_projection(projected, key) == pytest.approx(.5, abs=2e-6)
+
+
+def test_paper_seeds_bind_symbols_to_candidate_ids():
+    from ctqim.reproduce import candidate_key
+    a = np.array([199, 13, 7])
+    b = np.array([7, 199])
+    pilot, fraction = candidate_key(a)
+    np.testing.assert_array_equal(pilot, np.random.default_rng(1201).choice([-1, 1], 256)[a])
+    np.testing.assert_array_equal(fraction, np.random.default_rng(337).uniform(size=256)[a])
+    bp, bf = candidate_key(b)
+    np.testing.assert_array_equal(bp, pilot[[2, 0]])
+    np.testing.assert_array_equal(bf, fraction[[2, 0]])
+
+
+def test_exclusion_run_locks_allowed_threshold_and_versions_cache(tmp_path, monkeypatch):
+    """CPU orchestration smoke: synthetic observations replace image generation."""
+    import argparse
+    import json
+    import torch
+    from PIL import Image
+    from pathlib import Path
+    import ctqim.reproduce as reproduction
+
+    monkeypatch.setattr(reproduction, 'Runtime', lambda *args: None)
+    monkeypatch.setattr(reproduction, 'probe_cost', lambda *args: np.ones(256))
+    picture = Image.new('RGB', (8, 8), color=(120, 130, 140))
+
+    def clean(runtime, output, split, index, row):
+        source = np.random.default_rng(row['seed']).normal(size=256)
+        observed = np.stack([source + (1000. if kind == 'blur' else j*.01)
+                             for j, (_, kind, _) in enumerate(reproduction.ATTACKS)])
+        return torch.tensor(source[None], dtype=torch.float32), picture, source, observed
+
+    monkeypatch.setattr(reproduction, 'clean_host', clean)
+    monkeypatch.setattr(reproduction, 'marked_host',
+                        lambda *args: (picture, np.full((13, 256), 2000.)))
+    # The real analytic reader is tested separately in the QIM roundtrip test.
+    monkeypatch.setattr(reproduction, 'score_projection', lambda projection, key: float(projection[0]))
+    args = argparse.Namespace(model=tmp_path, manifest=Path('examples/prompts_demo.json'),
+                              output=tmp_path/'run', device='cpu', pilots=8,
+                              candidate_count=256, tau=1.6, target_fpr=.01,
+                              exclude_family='blur', pilot_seed=1201, dither_seed=337)
+    reproduction.run(args)
+    locked = json.loads((args.output/'threshold_locked.json').read_text())
+    with np.load(args.output/'scores.npz') as data:
+        val = data['validation_clean']
+        allowed = reproduction.calibration_indices('blur')
+        assert len(allowed) == 10
+        expected = max(conservative_threshold(val[:,i], .01) for i in allowed)
+        assert locked['threshold'] == expected < 1000
+        assert data['test_watermark'].shape == (8, 13)
+    with np.load(args.output/'ranking_diagnostics.npz') as data:
+        assert len(data['allowed_conditions']) == 10
+        assert all(not name.startswith('blur') for name in data['allowed_conditions'])
+    assert (args.output/'EVALUATION_COMPLETE').exists()
+    assert reproduction.run(args) == args.output
+    args.pilot_seed = 7
+    with pytest.raises(ValueError, match='different protocol'):
+        reproduction.run(args)
+
+
+def test_periodic_score_identity_and_displacement_bound():
+    import torch
+    from ctqim.injection import qim_transport, qim_soft_scores
+    source = torch.tensor([[.3, -.4, 1.2]])
+    steps = torch.tensor([.7, 1.1, 1.3])
+    pilot = torch.tensor([-1, 1, -1])
+    dither = torch.tensor([.1, .2, .3])
+    written = qim_transport(source, torch.eye(3), pilot, steps=steps, dither=dither)
+    assert torch.all((written-source).abs() <= steps/2 + 1e-6)
+    error = torch.tensor([[0., .25, .5], [1., -2., 3.]]) * steps
+    evidence = qim_soft_scores(written+error, steps=steps, dither=dither) * pilot
+    periodic = ((error/steps + .5).remainder(1.) - .5).abs()
+    torch.testing.assert_close(evidence, .5 - 2*periodic, atol=1e-6, rtol=0.)

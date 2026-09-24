@@ -51,7 +51,7 @@ The command produces:
 | `outputs/demo/summary.json` | Test macro AUC/TPR/FPR, worst-condition values, per-condition metrics, and identity PSNR |
 | `outputs/demo/metrics.csv` and `scores.npz` | Per-condition metrics and raw validation/test scores |
 | `outputs/demo/hosts/` | Clean/watermarked RGB and original/written terminal latents |
-| `outputs/demo/ranking_diagnostics.npz` | Probe cost and ranking arrays |
+| `outputs/demo/ranking_diagnostics.npz` | RGB cost, fixed Identity parameters, allowed-condition MSE/bias, worst MSE and ranking arrays |
 
 The 8-image threshold split is too small to estimate a 1% FPR reliably. The demonstration verifies the pipeline and file formats; its percentages should not be quoted as paper results.
 
@@ -97,6 +97,16 @@ python -m ctqim.reproduce \
 
 The offline stage generates clean source latents and all attacked clean observations. It fits the fixed identity VAE correction, estimates the RGB cost of each candidate by symmetric `0.25 × source_std` probes on up to four offline hosts, ranks the 256 DCT directions by worst-condition deployment mean squared error times RGB cost, and exports `deployment_qim.npz`. The validation stage uses only clean images to set the conservative per-condition 1% thresholds and freezes their maximum. The test stage writes the watermark, applies Identity, JPEG 90/70/40, Resize 0.8/0.6/0.4, Blur 1/2/3, and RGB Gaussian Noise 0.01/0.02/0.04, then reports AUC, partial AUC≤1%, TPR, actual FPR, TP/FP, and paired identity PSNR.
 
+For each allowed condition, the ranking error is `(observed - identity_beta) / identity_alpha - source`. MSE is the mean of its square with denominator N, without re-centering or per-attack affine refitting. The signed Identity gain is used for correction. Ranking is `RGB_cost × max_condition(MSE)`; there is no extra division by the QIM step. Source standard deviation separately uses `ddof=1` for `step = tau × source_std`. The QIM reader uses unsquared lattice distances and an unweighted pilot-aligned mean.
+
+Experimental pilot and dither seeds default to **1201** and **337**, respectively, using NumPy `default_rng`. Symbols and fractions are generated for all 256 candidate IDs before gathering the selected ordered carriers. Shared candidate IDs therefore retain their symbols/fractions when rankings change; changing strength rescales the dither by the new step. These reproducible seeds are not a cryptographic key-generation scheme. Override them with `--pilot-seed` and `--dither-seed` if needed and recalibrate the threshold for the resulting key.
+
+### Attack-family exclusion and cache compatibility
+
+For the paper's exclusion protocol, add, for example, `--exclude-family blur` and use a separate output directory. Both carrier ranking and threshold selection then use Identity plus the other nine transformations; all 13 conditions are still evaluated and exported. The excluded validation-condition scores are diagnostic only and do not set the threshold. Other choices are `jpeg`, `resize`, and `noise`. This does not undo prior all-family development of the fixed pilot count and strength.
+
+New runs record protocol version `fixed-identity-mse-candidate-key-v2`, seeds, candidate-ID binding, and calibration conditions. **Use a new output directory for runs created by older versions**: their seed/binding scheme differs, so their keys, thresholds and marked caches cannot be silently resumed. Existing explicit key files remain readable with `embed`/`detect` when paired with their own calibrated thresholds; they are not converted into new keys.
+
 This is a fresh experiment generated from your prompt/seed manifest. Its exact numbers may differ from the paper's locked historical run because of host selection, model revision, PyTorch/CUDA, and numerical details. `--candidate-count` below 256 is intended only for quick checks, since it changes the candidate carrier pool.
 
 ## Reproduction boundaries
@@ -105,3 +115,5 @@ This is a fresh experiment generated from your prompt/seed manifest. Its exact n
 - Every method uses one common threshold across its 13 test conditions. The requested 1% FPR is a validation target; report actual test FPR from `summary.json`.
 - The full candidate probe decodes many images and the complete 13-condition evaluation encodes thousands more; plan for a long run and resume in the same output directory if interrupted.
 - The released command reports PSNR, not LPIPS, CLIP, or FID. Those metrics are outside this standalone command.
+- Fresh calibration selects carriers from the supplied offline data; it does not hard-code the paper's listed 144-carrier set or numeric threshold. Exact historical replication needs the corresponding frozen arrays and host records. The development-PSNR-matched control search and its bootstrap/marked-channel analysis are not automated by this standalone command.
+- The tracked source and example manifests contain no private model paths or credentials. Locally generated outputs can contain your prompts and absolute model paths; inspect and anonymize them before sharing. Outputs, models and local environments are excluded from Git.
